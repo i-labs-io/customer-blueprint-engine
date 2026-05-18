@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>i-labs.io — Customer Blueprint Engine</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f5f5f5; color: #404040; padding: 2rem; }
+.app { max-width: 820px; margin: 0 auto; background: #fff; padding: 2.5rem; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #888; margin-bottom: 0.75rem; }
+.divider { border: none; border-top: 0.5px solid #ddd; margin: 1.5rem 0; }
+
+.app-title { font-size: 20px; font-weight: 700; color: #1F4E79; margin-bottom: 4px; }
+.app-sub { font-size: 13px; color: #666; margin-bottom: 1.75rem; }
+
+.form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 1.25rem; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-label { font-size: 12px; font-weight: 600; color: #555; }
+select, input[type=text], input[type=number], textarea {
+  width: 100%; font-size: 13px; font-family: Arial, sans-serif;
+  border-radius: 6px; border: 1px solid #ccc; background: #fff;
+  color: #333; padding: 7px 10px;
+}
+textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+select:focus, input:focus, textarea:focus { outline: none; border-color: #185FA5; }
+
+.checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.check-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #555; cursor: pointer; }
+.check-item input { width: auto; }
+
+.run-btn { width: 100%; padding: 11px; font-size: 14px; font-weight: 700; border-radius: 6px; border: 1px solid #185FA5; background: #185FA5; color: #fff; cursor: pointer; margin-top: 0.5rem; }
+.run-btn:hover { background: #1F4E79; }
+.run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.output-area { display: none; }
+.output-area.visible { display: block; }
+
+.loading-block { display: none; padding: 1.5rem; background: #f2f2f2; border-radius: 8px; margin-top: 1.25rem; text-align: center; }
+.loading-block.visible { display: block; }
+.loading-text { font-size: 13px; color: #666; margin-top: 8px; }
+.spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid #ddd; border-top-color: #185FA5; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.section-card { background: #f2f2f2; border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem; }
+.section-title { font-size: 13px; font-weight: 700; color: #333; margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 0.5px solid #ddd; }
+.output-text { font-size: 13px; color: #555; line-height: 1.75; white-space: pre-wrap; }
+
+.offer-card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem; }
+.offer-title { font-size: 15px; font-weight: 700; color: #1F4E79; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 0.5px solid #eee; }
+.offer-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 0.5px solid #eee; font-size: 13px; }
+.offer-row:last-child { border-bottom: none; }
+.offer-key { color: #666; }
+.offer-val { font-weight: 600; color: #333; text-align: right; max-width: 60%; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1rem; }
+.stat-card { background: #f2f2f2; border-radius: 8px; padding: 0.875rem; }
+.stat-num { font-size: 18px; font-weight: 700; color: #1F4E79; margin-bottom: 3px; }
+.stat-label { font-size: 11px; color: #666; line-height: 1.4; }
+
+.copy-btn { font-size: 12px; padding: 5px 12px; border-radius: 6px; border: 1px solid #ccc; background: transparent; color: #666; cursor: pointer; margin-top: 0.75rem; }
+.copy-btn:hover { background: #f2f2f2; }
+
+.error-block { background: #fff0f0; border: 1px solid #f5c0c0; border-radius: 6px; padding: 1rem; font-size: 13px; color: #c0392b; margin-top: 1rem; display: none; }
+.error-block.visible { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="app-title">Customer Blueprint Engine</div>
+  <div class="app-sub">i-labs.io — Internes Tool zur Kundenvorbereitung. Kundendaten eingeben, Blueprint-Analyse und fertiges Angebot werden automatisch generiert.</div>
+
+  <div class="label">Kundendaten</div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label class="form-label">Name / Unternehmensname</label>
+      <input type="text" id="name" placeholder="z.B. Thomas Berger Versicherungen">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Branche</label>
+      <select id="branche">
+        <option value="">Bitte wählen</option>
+        <option>Versicherungsmakler / Agentur</option>
+        <option>Energievertrieb (Strom / Gas)</option>
+        <option>Photovoltaik / Wärmepumpe</option>
+        <option>Immobilien / Finanzierung</option>
+        <option>Handwerker / Dienstleister</option>
+        <option>Gesundheit / Praxis</option>
+        <option>Sonstige</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mitarbeiteranzahl</label>
+      <select id="mitarbeiter">
+        <option value="">Bitte wählen</option>
+        <option>1 (Solo)</option>
+        <option>2–5</option>
+        <option>6–15</option>
+        <option>16–50</option>
+        <option>50+</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Bestehendes CRM</label>
+      <select id="crm">
+        <option value="">Bitte wählen</option>
+        <option>Keins vorhanden</option>
+        <option>Excel / Outlook</option>
+        <option>HubSpot</option>
+        <option>Salesforce</option>
+        <option>GoHighLevel</option>
+        <option>Portal-CRM (angebunden)</option>
+        <option>Sonstiges</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Bestandskunden (ca.)</label>
+      <input type="number" id="bestandskunden" placeholder="z.B. 400">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Monatliches Eingangsvolumen (Anrufe / Kontakte)</label>
+      <input type="number" id="volumen" placeholder="z.B. 80">
+    </div>
+    <div class="form-group full">
+      <label class="form-label">Aktive Eingangskanäle</label>
+      <div class="checkbox-group">
+        <label class="check-item"><input type="checkbox" value="Telefon"> Telefon</label>
+        <label class="check-item"><input type="checkbox" value="WhatsApp"> WhatsApp</label>
+        <label class="check-item"><input type="checkbox" value="E-Mail"> E-Mail</label>
+        <label class="check-item"><input type="checkbox" value="Kontaktformular"> Kontaktformular</label>
+        <label class="check-item"><input type="checkbox" value="Telegram"> Telegram</label>
+      </div>
+    </div>
+    <div class="form-group full">
+      <label class="form-label">Hauptproblem (kurz beschreiben)</label>
+      <textarea id="problem" placeholder="z.B. Anrufe werden nicht angenommen wenn der Inhaber beim Kunden ist. Rückrufwünsche gehen verloren. Keine Priorisierung."></textarea>
+    </div>
+    <div class="form-group full">
+      <label class="form-label">Besondere Hinweise (optional)</label>
+      <textarea id="hinweise" placeholder="z.B. Makler ist in einem Portal angebunden und hat dort Einfluss. Interesse an Empfehlungsprogramm."></textarea>
+    </div>
+  </div>
+
+  <button class="run-btn" id="runBtn" onclick="runBlueprint()">Blueprint + Angebot generieren</button>
+
+  <div class="error-block" id="errorBlock"></div>
+
+  <div class="loading-block" id="loadingBlock">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loadingText">Kundenprofil wird analysiert...</div>
+  </div>
+
+  <div class="output-area" id="outputArea">
+    <hr class="divider">
+    <div class="label">Blueprint-Analyse</div>
+    <div class="stat-grid" id="statsRow"></div>
+    <div class="section-card"><div class="section-title">Ausgangssituation & Verlustrechnung</div><div class="output-text" id="situationText"></div></div>
+    <div class="section-card"><div class="section-title">Empfohlenes Paket & Module</div><div class="output-text" id="paketText"></div></div>
+    <div class="section-card"><div class="section-title">Technischer Stack & Kontrolle</div><div class="output-text" id="stackText"></div></div>
+    <div class="section-card"><div class="section-title">Strategischer Hebel</div><div class="output-text" id="hebelText"></div></div>
+    <div class="section-card"><div class="section-title">Gesprächsleitfaden — 3 Einstiegsfragen</div><div class="output-text" id="fragenText"></div></div>
+    <hr class="divider">
+    <div class="label">Generiertes Angebot</div>
+    <div class="offer-card"><div class="offer-title" id="offerTitle">Angebot</div><div id="offerRows"></div></div>
+    <div class="section-card">
+      <div class="section-title">Angebotstext — fertig formuliert</div>
+      <div class="output-text" id="offerText"></div>
+      <button class="copy-btn" onclick="copyOffer()">Text kopieren</button>
+    </div>
+  </div>
+
+</div>
+<script>
+const loadingMessages = ['Kundenprofil wird analysiert...','Verlustrechnung wird erstellt...','Paket und Module werden zugeordnet...','Angebot wird generiert...'];
+let loadingInterval;
+
+function startLoading() {
+  let i = 0;
+  document.getElementById('loadingText').textContent = loadingMessages[0];
+  loadingInterval = setInterval(() => { i = (i+1) % loadingMessages.length; document.getElementById('loadingText').textContent = loadingMessages[i]; }, 2200);
+}
+function stopLoading() { clearInterval(loadingInterval); }
+function getChannels() { return Array.from(document.querySelectorAll('.check-item input:checked')).map(c => c.value).join(', ') || 'nicht angegeben'; }
+
+async function runBlueprint() {
+  const name = document.getElementById('name').value.trim();
+  const branche = document.getElementById('branche').value;
+  const mitarbeiter = document.getElementById('mitarbeiter').value;
+  const crm = document.getElementById('crm').value;
+  const bestandskunden = document.getElementById('bestandskunden').value;
+  const volumen = document.getElementById('volumen').value;
+  const kanaele = getChannels();
+  const problem = document.getElementById('problem').value.trim();
+  const hinweise = document.getElementById('hinweise').value.trim();
+
+  if (!name || !branche || !mitarbeiter || !problem) {
+    const e = document.getElementById('errorBlock');
+    e.textContent = 'Bitte mindestens Name, Branche, Mitarbeiteranzahl und Hauptproblem ausfüllen.';
+    e.classList.add('visible'); return;
+  }
+
+  document.getElementById('errorBlock').classList.remove('visible');
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('loadingBlock').classList.add('visible');
+  document.getElementById('outputArea').classList.remove('visible');
+  startLoading();
+
+  const prompt = `Du bist der interne Blueprint-Analyst von i-labs.io. Analysiere diesen Kunden und erstelle eine vollständige Ausgabe in folgendem JSON-Format. Antworte NUR mit dem JSON-Objekt, ohne Erklärungen, ohne Markdown-Backticks.
+
+Kundendaten:
+- Name: ${name}
+- Branche: ${branche}
+- Mitarbeiter: ${mitarbeiter}
+- Bestandskunden: ${bestandskunden || 'unbekannt'}
+- Monatliches Eingangsvolumen: ${volumen || 'unbekannt'}
+- Kanäle: ${kanaele}
+- CRM: ${crm}
+- Hauptproblem: ${problem}
+- Hinweise: ${hinweise || 'keine'}
+
+Preisrahmen i-labs.io:
+- Light (Solo): Setup 990€, 249€/Monat. 1 Kanal, Basis-Module.
+- Standard (KMU 2-15 MA): Setup 3.500€, 990€/Monat. Bis 3 Kanäle, volle Module.
+- Standard+ (mit ausgehendem Agent): Setup 4.500-6.000€, 1.290€/Monat.
+
+Infrastruktur IMMER unter i-labs.io: Make, Claude API, VAPI. GHL Subaccount wenn kein CRM vorhanden. Bestehendes CRM bleibt beim Kunden, per Make angebunden.
+
+JSON-Struktur:
+{"paket":"Light oder Standard oder Standard+","monatlich":"Zahl in Euro","setup":"Zahl in Euro","jahreskosten":"Zahl in Euro","marge_monatlich":"geschätzte Nettomarge in Euro","verlust_monatlich":"geschätzter monatlicher Verlust des Kunden in Euro","zeitverlust_stunden":"wöchentlicher Zeitverlust in Stunden","breakeven_monate":"Monate bis Break-even","situation":"3-4 Sätze Ausgangssituation und Verlustrechnung, konkret","paket_begruendung":"2-3 Sätze warum dieses Paket, welche Module","stack":"2-3 Sätze technischer Stack und Kontrolle","hebel":"2-3 Sätze strategischer Hebel","fragen":"3 nummerierte Einstiegsfragen in Anführungszeichen","angebotstext":"Vollständig ausformulierter Angebotstext 8-12 Sätze, direkt versandbereit"}`;
+
+  try {
+    const res = await fetch('/api/blueprint', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: prompt }] })
+    });
+
+    const data = await res.json();
+    stopLoading();
+    document.getElementById('loadingBlock').classList.remove('visible');
+    document.getElementById('runBtn').disabled = false;
+
+    if (!res.ok) {
+      throw new Error(data.error || 'Unbekannter Fehler');
+    }
+
+    const raw = data.content.map(i => i.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const d = JSON.parse(clean);
+
+    document.getElementById('statsRow').innerHTML = `
+      <div class="stat-card"><div class="stat-num">${d.verlust_monatlich} €</div><div class="stat-label">Geschätzter monatlicher Verlust (Ist)</div></div>
+      <div class="stat-card"><div class="stat-num">${d.breakeven_monate} Mon.</div><div class="stat-label">Break-even nach Livegang</div></div>
+      <div class="stat-card"><div class="stat-num">${d.marge_monatlich} €</div><div class="stat-label">Nettomarge i-labs.io / Monat</div></div>`;
+
+    document.getElementById('situationText').textContent = d.situation;
+    document.getElementById('paketText').textContent = d.paket_begruendung;
+    document.getElementById('stackText').textContent = d.stack;
+    document.getElementById('hebelText').textContent = d.hebel;
+    document.getElementById('fragenText').textContent = d.fragen;
+    document.getElementById('offerTitle').textContent = `Angebot — ${name} — ${d.paket}-Paket`;
+    document.getElementById('offerRows').innerHTML = `
+      <div class="offer-row"><span class="offer-key">Paket</span><span class="offer-val">${d.paket}</span></div>
+      <div class="offer-row"><span class="offer-key">Setup (einmalig)</span><span class="offer-val">${d.setup} €</span></div>
+      <div class="offer-row"><span class="offer-key">Monatliche Pauschale</span><span class="offer-val">${d.monatlich} €</span></div>
+      <div class="offer-row"><span class="offer-key">Jahresgesamtkosten</span><span class="offer-val">${d.jahreskosten} €</span></div>
+      <div class="offer-row"><span class="offer-key">Deine Nettomarge / Monat</span><span class="offer-val">${d.marge_monatlich} €</span></div>
+      <div class="offer-row"><span class="offer-key">Break-even für Kunden</span><span class="offer-val">${d.breakeven_monate} Monate</span></div>
+      <div class="offer-row"><span class="offer-key">Kanäle</span><span class="offer-val">${kanaele}</span></div>
+      <div class="offer-row"><span class="offer-key">CRM-Strategie</span><span class="offer-val">${crm === 'Keins vorhanden' ? 'GHL Subaccount (i-labs.io)' : crm + ' per Make angebunden'}</span></div>`;
+    document.getElementById('offerText').textContent = d.angebotstext;
+    document.getElementById('outputArea').classList.add('visible');
+  } catch(err) {
+    stopLoading();
+    document.getElementById('loadingBlock').classList.remove('visible');
+    document.getElementById('runBtn').disabled = false;
+    const e = document.getElementById('errorBlock');
+    e.textContent = 'Fehler bei der Generierung: ' + err.message;
+    e.classList.add('visible');
+  }
+}
+
+function copyOffer() {
+  const text = document.getElementById('offerText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Kopiert ✓';
+    setTimeout(() => btn.textContent = 'Text kopieren', 2000);
+  });
+}
+</script>
+</body>
+</html>
